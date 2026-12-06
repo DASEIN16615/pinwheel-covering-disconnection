@@ -1,0 +1,196 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[a4paper,margin=22mm]{geometry}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\definecolor{primary}{RGB}{24, 58, 108}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=primary,
+  urlcolor=primary,
+  pdftitle={All-k Disconnection via Double-Block Peeling and a Sharp Fixed-L Barrier for Finite Pinwheel Covering},
+  pdfauthor={Chengyuan Liu}
+}
+
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{6pt}\noindent\colorbox{primary!8}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{4pt}\textbf{\color{primary}#1:}\hspace{0.5em}#2\vspace{4pt}%
+    }%
+  }\vspace{6pt}%
+}
+
+\title{\textbf{\color{primary}All-$k$ Disconnection via Double-Block Peeling and a Sharp Fixed-$L$ Barrier for Finite Pinwheel Covering}}
+\author{Chengyuan Liu\thanks{Capital Normal University, Beijing, China. AI-assisted tools were used for empirical exploration, Lean~4 formalization, and drafting; all Lean~4 theorems are independently kernel-checked.}}
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Kanellopoulos~\cite{kanellopoulos2026covering} introduced $k$-Visits Covering, the finite-repetition analogue of Pinwheel Covering, and proved a \emph{Disconnection Property} for $k=2$: an instance admits a valid $2$-Visits Covering schedule if and only if it admits one whose two length-$n$ blocks are each a permutation of $\{0,\dots,n-1\}$. Whether this property generalizes to $k \ge 3$ was posed as an explicit open question (Section~6 of~\cite{kanellopoulos2026covering}).
+
+We resolve the exact boundary of the \emph{Fixed-$L$ Local Reassignment} paradigm, where large tasks $L = \{i : f_i \ge n\}$ remain fixed and small tasks $M = \{i : f_i < n\}$ (with $m = |M|$) are reassigned on the residual free slots. First, we establish two invariants for \emph{all} $k \ge 2, n \ge 1$: \emph{Automatic Disconnection of Large Frequencies} (Lemma~\ref{lem:large}) and \emph{Free-Slot Left-Shift Monotonicity} $s_{r+1,t} \le s_{r,t} + n$ (Lemma~\ref{lem:leftshift}). From Lemma~\ref{lem:leftshift}, we derive two track-dominance inequalities (Lemma~\ref{lem:tracks}) and invent an \emph{Adjacent Double-Block Peeling} transformation that proves the Disconnection Property for \emph{all $k \ge 2$, all $n \ge 1$, and all instances with $m = |\{i : f_i < n\}| \le 2$} (Theorem~\ref{thm:allkm2}), eliminating any case explosion in $k$. Second, we prove a sharp \emph{Fixed-$L$ Barrier Theorem} (Theorem~\ref{thm:barrier}): for $k=3, m=3$, Fixed-$L$ disconnection still holds for all $n \le 7$, but fails abruptly at $n = 8$ on an explicit realizable grid ($0/216$ disconnected assignments valid), with rigid-$L$ ($f_i > n$) barrier instances persisting for $n \in \{9,10,11,12\}$. Thus, resolving $m \ge 3$ necessarily requires global coupling between $L$ and $M$. Exhaustive CP-SAT verification across $10{,}310$ instances at $k=3, n \le 7$ and $316$ instances at $k=4, n \le 5$ finds zero counterexamples to the full conjecture. Core theorems (11 audited declarations) are formalized in pure Lean~4 (\texttt{v4.14.0}, zero Mathlib, zero \texttt{sorry}) and locally kernel-verified under \texttt{-DwarningAsError=true} using only standard axioms.
+\end{abstract}
+
+\section{Introduction}
+
+In perpetual scheduling, \emph{Pinwheel Covering} (originally studied as point patrolling~\cite{kawamura2020}) asks for an infinite sequence over $\{0, \dots, n-1\}$ such that every $f_i$ consecutive slots contain at most one occurrence of task $i$; its tight upper density threshold $\sum_{i=0}^\infty 1/(2^i+1) \approx 1.264$ was established by Mishra~\cite{mishra2026} and Kawamura and Kobayashi~\cite{kawamura2026esa}. To study finite-horizon complexity, Kanellopoulos et al.~\cite{kanellopoulos2026soda} introduced $k$-Visits Packing and Kanellopoulos~\cite{kanellopoulos2026covering} introduced \emph{$k$-Visits Covering}. While Lemma~1 of~\cite{kanellopoulos2026covering} proves the Disconnection Property for $k=2$, Section~6 asks whether it extends to $k \ge 3$ (whereas analogous properties fail for $3$-Visits Packing~\cite{kanellopoulos2026icalp}).
+
+\takeaway{Main Contributions (V2 Dichotomy) and Strict Scope}{
+We establish a sharp dichotomy for Fixed-$L$ local reassignment: (i) \textbf{Theorem~\ref{thm:allkm2}} proves disconnection for \textbf{all $k \ge 2$ and all $n \ge 1$} whenever $m = |\{i : f_i < n\}| \le 2$ via Adjacent Double-Block Peeling (Lemmas~\ref{lem:large}--\ref{lem:tracks}); (ii) \textbf{Theorem~\ref{thm:periodic}} covers $\max_i f_i \le n$; (iii) \textbf{Theorem~\ref{thm:nc1}} proves Lemma~\ref{lem:leftshift} is necessary; and (iv) \textbf{Theorem~\ref{thm:barrier}} proves a sharp \textbf{Fixed-$L$ Barrier} at $k=3, m=3, n=8$ (holding for $n \le 7$, failing at $n=8$). \emph{Non-claim:} The full disconnection conjecture for $k \ge 3$ and $m \ge 3$ (allowing $L$ to move) remains open.
+}
+
+\section{Preliminaries and Structural Invariants ($\forall k \ge 2$)}
+
+Given $n \ge 1$, $k \ge 2$, and frequencies $F = (f_0, \dots, f_{n-1}) \in \mathbb{Z}_{\ge 1}^n$, a \emph{valid $k$-Visits Covering schedule} assigns each task $i$ to $k$ sorted slots $0 \le p_{i,0} < \dots < p_{i,k-1} \le kn-1$ (all $kn$ slots distinct) such that $p_{i,r+1} - p_{i,r} \ge f_i$ for all $0 \le r \le k-2$. A schedule is \emph{$k$-disconnected} if $rn \le p_{i,r} < (r+1)n$ for all $i, r$. Partition tasks into $L := \{i : f_i \ge n\}$ and $M := \{i : f_i < n\}$ with $m := |M|$.
+
+\begin{lemma}[Automatic Disconnection of Large Frequencies]\label{lem:large}
+For all $n \ge 1$, $k \ge 2$, any valid $k$-Visits Covering schedule, and any $i \in L$, every visit $r \in \{0, \dots, k-1\}$ satisfies $rn \le p_{i,r} < (r+1)n$.
+\end{lemma}
+
+\begin{proof}
+Chaining $p_{i,r+1} - p_{i,r} \ge f_i \ge n$ from $p_{i,0} \ge 0$ gives $p_{i,r} \ge rn$, and from $p_{i,k-1} \le kn-1$ gives $p_{i,r} \le (kn-1) - (k-1-r)n = (r+1)n - 1$.
+\end{proof}
+
+Removing the $n - m$ slots occupied by $L$ in each block $B_r = [rn, (r+1)n-1]$ leaves exactly $m$ sorted \emph{free slots} $rn \le s_{r,0} < \dots < s_{r,m-1} < (r+1)n$.
+
+\begin{lemma}[Free-Slot Left-Shift Monotonicity]\label{lem:leftshift}
+For all $n \ge 1$, $k \ge 2$, and any valid $k$-Visits Covering schedule, the sorted free slots left by $L$ satisfy $s_{r+1,t} \le s_{r,t} + n$ for all $0 \le r \le k-2$ and $0 \le t \le m-1$.
+\end{lemma}
+
+\begin{proof}
+Let $c := s_{r,t} - rn$. Among $\{rn, \dots, s_{r,t}-1\}$, exactly $t$ slots are free and $c-t$ belong to $L$. Every remaining task $i \in L$ has $p_{i,r} > s_{r,t}$, hence $p_{i,r+1} \ge p_{i,r} + n > s_{r,t} + n$. Thus at most $c-t$ slots of the $(c+1)$-slot prefix $\{(r+1)n, \dots, s_{r,t}+n\}$ belong to $L$, leaving at least $t+1$ free slots in that prefix, so $s_{r+1,t} \le s_{r,t} + n$.
+\end{proof}
+
+\section{All-$k$ Disconnection for $|M| \le 2$ via Double-Block Peeling}
+
+When $m = 2$, write the two free slots in block $B_r$ as $s_{r,0} < s_{r,1}$. We call $(s_{r,0})_{r=0}^{k-1}$ \emph{Track~0} and $(s_{r,1})_{r=0}^{k-1}$ \emph{Track~1}.
+
+\begin{lemma}[Forward Track-0 and Backward Track-1 Dominance]\label{lem:tracks}
+Under Lemma~\ref{lem:leftshift}, let $w \in M$ have frequency $f_w$:
+\begin{enumerate}
+  \item If $w$ occupies both slots $\{s_{a,0}, s_{a,1}\}$ in some block $a$, then for every $r \in \{a, \dots, k-2\}$,
+  \[s_{r+1,0} - s_{r,0} \ge (a+1)n - s_{a,0} > s_{a,1} - s_{a,0} \ge f_w.\]
+  \item If $w$ occupies both slots $\{s_{c,0}, s_{c,1}\}$ in some block $c$, then for every $r \in \{0, \dots, c-1\}$,
+  \[s_{r+1,1} - s_{r,1} \ge s_{c,1} - cn + 1 > s_{c,1} - s_{c,0} \ge f_w.\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Iterating Lemma~\ref{lem:leftshift} from $a$ to $r$ gives $s_{r,0} \le s_{a,0} + (r-a)n$. Since $s_{r+1,0} \ge (r+1)n$ and $s_{a,1} \le (a+1)n - 1$, we get $s_{r+1,0} - s_{r,0} \ge (a+1)n - s_{a,0} > s_{a,1} - s_{a,0} \ge f_w$.
+(2) Iterating Lemma~\ref{lem:leftshift} from $r+1$ to $c$ gives $s_{c,1} \le s_{r+1,1} + (c-r-1)n$. Since $s_{r,1} \le (r+1)n - 1$ and $s_{c,0} \ge cn$, we get $s_{r+1,1} - s_{r,1} \ge s_{c,1} - cn + 1 > s_{c,1} - s_{c,0} \ge f_w$.
+\end{proof}
+
+\begin{theorem}[All-$k$ Disconnection for $|M| \le 2$]\label{thm:allkm2}
+For every $k \ge 2$, every $n \ge 1$, and every $F \in \mathbb{Z}_{\ge 1}^n$ with $m = |\{i : f_i < n\}| \le 2$, $F$ admits a valid $k$-Visits Covering schedule if and only if it admits a valid $k$-disconnected schedule.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:large}, all tasks in $L$ are $k$-disconnected; if $m \le 1$, the schedule is already $k$-disconnected. Suppose $m = 2$, keep $L$ fixed, and call block $r$ a \emph{double-block} of task $w \in M$ if $w$ occupies both $s_{r,0}$ and $s_{r,1}$. If no double-block exists, the schedule is $k$-disconnected.
+
+Otherwise, since both tasks in $M = \{u, v\}$ appear $k$ times, both have at least one double-block, so there exists an \emph{adjacent pair} of opposite-task double-blocks $a < c$ (meaning every block strictly between $a$ and $c$ is already disconnected). Without loss of generality, $u$ owns double-block $a$ and $v$ owns double-block $c$. In $[a, c]$, both $u$ and $v$ have exactly $c - a + 1$ visits. Perform a \emph{peeling step}: replace ONLY blocks $r \in \{a, \dots, c\}$ by assigning $u \mapsto s_{r,0}$ and $v \mapsto s_{r,1}$, leaving all blocks $r < a$ and $r > c$ untouched.
+\begin{itemize}
+  \item \textbf{Left seam ($<a \to a$):} $u$'s visit at $s_{a,0}$ is unchanged from the input schedule ($\ge f_u$). For $v$ (if $a > 0$), its previous visit satisfies $p_{\mathrm{prev}}(v) \le s_{a-1,1}$, so Lemma~\ref{lem:tracks}(2) at $r = a-1 < c$ gives $s_{a,1} - p_{\mathrm{prev}}(v) \ge s_{a,1} - s_{a-1,1} > f_v$.
+  \item \textbf{Interior ($a \le r < c$):} $s_{r+1,0} - s_{r,0} > f_u$ by Lemma~\ref{lem:tracks}(1) and $s_{r+1,1} - s_{r,1} > f_v$ by Lemma~\ref{lem:tracks}(2).
+  \item \textbf{Right seam ($c \to >c$):} $v$'s visit at $s_{c,1}$ is unchanged ($\ge f_v$). For $u$ (if $c+1 < k$), its next visit satisfies $p_{\mathrm{next}}(u) \ge s_{c+1,0}$, so Lemma~\ref{lem:tracks}(1) at $r = c \ge a$ gives $p_{\mathrm{next}}(u) - s_{c,0} \ge s_{c+1,0} - s_{c,0} > f_u$.
+\end{itemize}
+Each peeling step preserves validity and strictly reduces the number of double-blocks by $2$. Repeating at most $\lfloor k/2 \rfloor$ times yields a valid $k$-disconnected schedule.
+\end{proof}
+
+\begin{theorem}[Trivial Disconnection for Small Frequencies]\label{thm:periodic}
+For all $n \ge 1$ and $k \ge 2$, if $1 \le f_i \le n$ for all $i$, the periodic schedule $p_{i,r} = rn + i$ is valid and $k$-disconnected.
+\end{theorem}
+
+\section{Necessity of Lemma~\ref{lem:leftshift} and the Sharp Fixed-$L$ Barrier}
+
+\begin{theorem}[Strict Necessity of Lemma~\ref{lem:leftshift}]\label{thm:nc1}
+Dropping Lemma~\ref{lem:leftshift} breaks disconnection at $k=3, m=2, n=5$: on $B_0=\{0,4\}$, $B_1=\{7,9\}$, $B_2=\{10,11\}$ ($7 > 0+5$) with $(a,b)=(2,4)$, the non-disconnected schedule $b\mapsto(0,4,10)$, $a\mapsto(7,9,11)$ is valid, whereas all $2^3=8$ disconnected assignments fail.
+\end{theorem}
+
+\begin{theorem}[Sharp Fixed-$L$ Barrier at $k=3, m=3, n=8$]\label{thm:barrier}
+For $k=3, m=3$, Fixed-$L$ disconnection under Lemma~\ref{lem:leftshift} holds for all $n \le 7$ (verified UNSAT by CP-SAT), but fails at $n = 8$: on free blocks $S_0=\{2,5,7\}$, $S_1=\{10,13,15\}$, $S_2=\{16,17,19\}$ (satisfying Lemma~\ref{lem:leftshift} and realized by five large tasks $f_i = 8$ at $(0,8,18),(1,9,20),(3,11,21),(4,12,22),(6,14,23)$), the small tasks $F_M = (5,5,3)$ admit the valid non-disconnected schedule $(2,7,15), (5,10,17), (13,16,19)$, whereas all $(3!)^3 = 216$ block-disconnected assignments on $(S_0, S_1, S_2)$ fail.
+\end{theorem}
+
+\begin{proof}
+Consider only blocks $S_1=\{10,13,15\}$ and $S_2=\{16,17,19\}$ in any $3$-disconnected assignment $(a_1, b_1, c_1)$ and $(a_2, b_2, c_2)$ for frequencies $(5, 5, 3)$. Since $a_2, b_2 \le 19$ and $a_1 + 5 \le a_2$, $b_1 + 5 \le b_2$, neither $a_1$ nor $b_1$ can equal $15$. Hence $c_1 = 15$ and $\{a_1, b_1\} = \{10, 13\}$. Now $c_1 = 15$ with $c_2 \ge c_1 + 3 = 18$ forces $c_2 = 19$, while whichever of $a_1, b_1$ equals $13$ also requires $13 + 5 = 18 \le x \in S_2$, forcing $x = 19 = c_2$, a contradiction.
+\end{proof}
+
+\section{Empirical Verification and Lean 4 Formalization}
+
+Table~\ref{tab:exp} summarizes all persisted empirical checks across \texttt{verify.py}, \texttt{mvd\_obstruction\_hunter.py}, and \texttt{local\_cert\_audit.py}. Beyond $n=8$, our CP-SAT rigid-$L$ hunter also finds realizable Fixed-$L$ barrier instances containing strictly large frequencies $f_i > n$ at $n=9$ ($F=(3,5,5,9^5,10)$), $n=10$ ($F=(3,5,5,10^5,11,11)$), $n=11$ ($F=(3,5,5,11^6,12,13)$), and $n=12$ ($F=(3,5,5,12^7,13,15)$); in every case, allowing $L$ to move restores a valid $3$-disconnected schedule.
+
+\begin{table}[!htbp]
+\centering
+\caption{Summary of persisted empirical verification, peeling tests, and barrier checks.}
+\label{tab:exp}
+\begin{tabularx}{\linewidth}{lrrX}
+\toprule
+Experiment Scope & Checked & Counterexamples & Verification Method \\
+\midrule
+Cross-validation ($k=2, n=3$ and $k=3, n=3$) & 36 & 0 & Brute-force vs.\ CP-SAT (100\% match) \\
+Baseline $k=2$, $n \in \{2,3,4,5\}$ & 818 & 0 & Exhaustive CP-SAT (Lemma~1 of~\cite{kanellopoulos2026covering}) \\
+Target $k=3$, $n \in \{2,3,4,5,6\}$ & 2{,}029 & 0 & Exhaustive CP-SAT (all $\sum f_i \le n^2$) \\
+Target $k=3$, $n = 7$ ($\max(F) > 7$) & 8{,}281 & 0 & Exhaustive CP-SAT \\
+Target $k=4$, $n \in \{2,3,4,5\}$ & 316 & 0 & Exhaustive CP-SAT \\
+Target $k=3$, 2-freq ($a < n < b$), $n \in [5, 10]$ & 607 & 0 & Exhaustive CP-SAT \\
+All-$k$ Peeling ($k \in \{3,4,5,6,8,10\}, m=2$) & 5{,}188 & 0 & Direct step-by-step checker (max 4 steps) \\
+Fixed-$L$ Barrier ($k=3, m=3, n=8$) & 216 & 216/216 fail & Exhaustive brute-force + Lean~4 proof \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Lean 4 Formalization Scope and Honest Status.}
+In pure Lean~4 Core (\texttt{leanprover/lean4:v4.14.0}, zero Mathlib, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}) inside \texttt{PinwheelCovering.lean} and \texttt{Audit.lean}: Lemma~\ref{lem:large} and Theorem~\ref{thm:periodic} are formalized \emph{end-to-end} over \texttt{ValidSchedule}; Theorem~\ref{thm:nc1} and Theorem~\ref{thm:barrier} are formalized completely over their explicit $n=5$ and $n=8$ free-block formulations; and Lemma~\ref{lem:leftshift}, Lemma~\ref{lem:tracks}, and Theorem~\ref{thm:allkm2} are formalized over their abstract counting and arbitrary-$k$ peeling cores (with the finite-set glue layer verified programmatically in \texttt{local\_\allowbreak cert\_\allowbreak audit.py}). Clean-room compilation via \texttt{lake build} and \texttt{lake env lean -Dwarning\allowbreak AsError=true Audit.lean} passed with zero errors and zero warnings, confirming that all 11 audited declarations depend solely on standard Lean axioms (\texttt{propext}, \texttt{Classical.\allowbreak choice}, \texttt{Quot.\allowbreak sound}); reproducibility is additionally enforced by \texttt{.github/\allowbreak workflows/\allowbreak verify.yml}.
+
+\begin{thebibliography}{9}
+\bibitem{kanellopoulos2026covering}
+S.~Kanellopoulos.
+\newblock Finite Pinwheel Covering.
+\newblock \href{https://arxiv.org/abs/2607.28574}{arXiv:2607.28574v4 [cs.DS]}, October 2026.
+
+\bibitem{kanellopoulos2026icalp}
+S.~Kanellopoulos, G.~Mitropoulos, C.~Pergaminelis, and T.~Tolias.
+\newblock Hardness, Tractability and Density Thresholds of Finite Pinwheel Scheduling Variants.
+\newblock In \emph{Proc.\ ICALP 2026}, LIPIcs Vol.~374, pp.~122:1--122:23.
+\href{https://arxiv.org/abs/2604.16030}{arXiv:2604.16030}.
+
+\bibitem{kanellopoulos2026soda}
+S.~Kanellopoulos, C.~Pergaminelis, M.~Kokkou, E.~Markou, and A.~Pagourtzis.
+\newblock Finite Pinwheel Scheduling: the $k$-Visits Problem.
+\newblock In \emph{Proc.\ SODA 2026}, pp.~355--371.
+\href{https://arxiv.org/abs/2507.11681}{arXiv:2507.11681}.
+
+\bibitem{kawamura2026esa}
+A.~Kawamura and Y.~Kobayashi.
+\newblock A Computer-Assisted Proof of the Optimal Density Bound for Pinwheel Covering.
+\newblock In \emph{Proc.\ ESA 2026}, pp.~83:1--83:7.
+\href{https://dblp.org/rec/conf/esa/KawamuraK26}{DBLP:conf/esa/KawamuraK26}.
+
+\bibitem{kawamura2020}
+A.~Kawamura and M.~Soejima.
+\newblock Simple strategies versus optimal schedules in multi-agent patrolling.
+\newblock \emph{Theoretical Computer Science}, 839:195--206, 2020.
+
+\bibitem{mishra2026}
+A.~Mishra.
+\newblock An Optimal Density Bound for Discretized Point Patrolling.
+\newblock In \emph{Proc.\ SODA 2026}, pp.~2846--2875, 2026.
+\end{thebibliography}
+
+\end{document}

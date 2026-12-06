@@ -1,0 +1,62 @@
+{
+  "audit_version": "V2",
+  "formalization_scope_option_B": {
+    "abstract_or_arithmetic_core_only": [
+      "lemma_B_pigeonhole_free_count & lemma_B_slot_bound (Lemma 2 core)",
+      "lemma_track0_forward_dominance & lemma_track1_backward_dominance (Lemmas 3a-3b, all k >= 2)",
+      "theorem_peeling_step_all_k_m2 (Theorem 1-V2: All-k, m<=2 Peeling core)",
+      "theorem_3_k3_m2_disconnection & non_vacuity_witness_thm3 (Legacy k=3 6-partition core)"
+    ],
+    "complete_over_explicit_free_block_formulation": [
+      "theorem_5_nc1_lemma_B_necessary (Theorem 3, n=5)",
+      "theorem_fixed_L_barrier_n8_m3_k3 (Theorem 4, n=8, m=3, k=3 Fixed-L Barrier)"
+    ],
+    "end_to_end_over_ValidSchedule": [
+      "lemma_A_large_freq_disconnected (Lemma 1)",
+      "periodicSchedule & theorem_4_periodic_is_disconnected (Theorem 2)"
+    ]
+  },
+  "lean_local_kernel_status": "VERIFIED (leanprover/lean4:v4.14.0 -DwarningAsError=true, 11/11 standard axioms)",
+  "lean_toolchain": "leanprover/lean4:v4.14.0",
+  "lemma_2_cpsat_unsat_certificates": {
+    "n=4,m=2": "PROVEN_UNSAT",
+    "n=5,m=2": "PROVEN_UNSAT",
+    "n=6,m=2": "PROVEN_UNSAT",
+    "n=6,m=3": "PROVEN_UNSAT",
+    "n=7,m=2": "PROVEN_UNSAT",
+    "n=7,m=3": "PROVEN_UNSAT"
+  },
+  "local_tcb_disclosure": "Python 3 + OR-Tools CP-SAT UNSAT certificates + brute-force barrier check + static Lean token audit",
+  "static_lean_scan": {
+    "Audit.lean": {
+      "forbidden_tokens": [],
+      "status": "CLEAN"
+    },
+    "PinwheelCovering.lean": {
+      "forbidden_tokens": [],
+      "status": "CLEAN"
+    }
+  },
+  "theorem_1_V2_all_k_m2_peeling_tests": {
+    "max_peeling_steps": 4,
+    "passed": 5188,
+    "tested_instances": 5188
+  },
+  "theorem_3_nc1_and_non_vacuity": {
+    "nc1_disconnected_solutions": 0,
+    "non_vacuity_witness_valid": true
+  },
+  "theorem_4_V2_fixed_L_barrier": {
+    "disconnected_solutions_of_216": 0,
+    "k": 3,
+    "m": 3,
+    "n": 8,
+    "realized_by_L": [
+      8,
+      8,
+      8,
+      8,
+      8
+    ]
+  }
+}

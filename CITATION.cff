@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "All-k Disconnection via Double-Block Peeling and a Sharp Fixed-L Barrier for Finite Pinwheel Covering"
+message: "If you use this Lean 4 formalization, OR-Tools verifier, or manuscript, please cite it as below."
+type: software
+authors:
+  - family-names: Liu
+    given-names: Chengyuan
+    affiliation: "Capital Normal University, Beijing, China"
+    email: "1251001017@cnu.edu.cn"
+date-released: 2026-12-06
+license: MIT
+keywords:
+  - pinwheel covering
+  - k-visits covering
+  - combinatorial scheduling
+  - lean 4
+  - cp-sat

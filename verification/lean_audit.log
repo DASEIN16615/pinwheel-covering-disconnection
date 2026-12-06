@@ -1,0 +1,72 @@
+@lemma_A_large_freq_disconnected : ∀ {n k : Nat} {freqs : Fin n → Nat} (S : ValidSchedule n k freqs) (i : Fin n),
+  n ≤ freqs i → ∀ (r : Fin k), ↑r * n ≤ S.pos i r ∧ S.pos i r < (↑r + 1) * n
+lemma_B_pigeonhole_free_count : ∀ (c t occ_prefix : Nat), t ≤ c → occ_prefix ≤ c - t → t + 1 ≤ c + 1 - occ_prefix
+lemma_B_slot_bound : ∀ (s_r s_next n free_in_prefix t : Nat),
+  t + 1 ≤ free_in_prefix → (s_next > s_r + n → free_in_prefix ≤ t) → s_next ≤ s_r + n
+lemma_track0_forward_dominance : ∀ (n a r fu : Nat) (s0 s1 : Nat → Nat),
+  (∀ (j : Nat), s0 (j + 1) ≤ s0 j + n) →
+    s1 a < (a + 1) * n → (r + 1) * n ≤ s0 (r + 1) → a ≤ r → s0 a + fu ≤ s1 a → s0 r + fu ≤ s0 (r + 1)
+lemma_track1_backward_dominance : ∀ (n c r fv : Nat) (s0 s1 : Nat → Nat),
+  (∀ (j : Nat), s1 (j + 1) ≤ s1 j + n) →
+    c * n ≤ s0 c → s1 r < (r + 1) * n → r < c → s0 c + fv ≤ s1 c → s1 r + fv ≤ s1 (r + 1)
+theorem_peeling_step_all_k_m2 : ∀ (n a c fu fv : Nat) (s0 s1 : Nat → Nat),
+  (∀ (r : Nat), r * n ≤ s0 r ∧ s0 r < s1 r ∧ s1 r < (r + 1) * n) →
+    (∀ (r : Nat), s0 (r + 1) ≤ s0 r + n) →
+      (∀ (r : Nat), s1 (r + 1) ≤ s1 r + n) →
+        a < c →
+          s0 a + fu ≤ s1 a →
+            s0 c + fv ≤ s1 c →
+              (∀ (pv_prev : Nat), 0 < a → pv_prev ≤ s1 (a - 1) → pv_prev + fv ≤ s1 a) ∧
+                (∀ (r : Nat), a ≤ r → r < c → s0 r + fu ≤ s0 (r + 1)) ∧
+                  (∀ (r : Nat), a ≤ r → r < c → s1 r + fv ≤ s1 (r + 1)) ∧
+                    ∀ (pu_next : Nat), s0 (c + 1) ≤ pu_next → s0 c + fu ≤ pu_next
+theorem_3_k3_m2_disconnection : ∀ (n x0 x1 x2 x3 x4 x5 fu fv : Nat),
+  x0 < x1 ∧ x1 < n →
+    n ≤ x2 ∧ x2 < x3 ∧ x3 < 2 * n →
+      2 * n ≤ x4 ∧ x4 < x5 ∧ x5 < 3 * n →
+        x2 ≤ x0 + n →
+          x5 ≤ x3 + n →
+            ∀ (p : NonDiscPartition),
+              ValidNonDisc p x0 x1 x2 x3 x4 x5 fu fv → ValidDisconnectedM2 p x0 x1 x2 x3 x4 x5 fu fv
+theorem_4_periodic_is_disconnected : ∀ (n k : Nat) (freqs : Fin n → Nat) (hpos : ∀ (i : Fin n), 1 ≤ freqs i)
+  (hle : ∀ (i : Fin n), freqs i ≤ n), IsDisconnected (periodicSchedule n k freqs hpos hle)
+theorem_5_nc1_lemma_B_necessary : (0 + 4 ≤ 4 ∧ 4 + 4 ≤ 10 ∧ 7 + 2 ≤ 9 ∧ 9 + 2 ≤ 11) ∧
+  ∀ (b0 a0 b1 a1 b2 a2 : Nat),
+    b0 = 0 ∧ a0 = 4 ∨ b0 = 4 ∧ a0 = 0 →
+      b1 = 7 ∧ a1 = 9 ∨ b1 = 9 ∧ a1 = 7 →
+        b2 = 10 ∧ a2 = 11 ∨ b2 = 11 ∧ a2 = 10 → ¬(b0 + 4 ≤ b1 ∧ b1 + 4 ≤ b2 ∧ a0 + 2 ≤ a1 ∧ a1 + 2 ≤ a2)
+theorem_fixed_L_barrier_n8_m3_k3 : (10 ≤ 2 + 8 ∧ 13 ≤ 5 + 8 ∧ 15 ≤ 7 + 8 ∧ 16 ≤ 10 + 8 ∧ 17 ≤ 13 + 8 ∧ 19 ≤ 15 + 8) ∧
+  (0 + 8 ≤ 8 ∧
+      8 + 8 ≤ 18 ∧
+        1 + 8 ≤ 9 ∧ 9 + 8 ≤ 20 ∧ 3 + 8 ≤ 11 ∧ 11 + 8 ≤ 21 ∧ 4 + 8 ≤ 12 ∧ 12 + 8 ≤ 22 ∧ 6 + 8 ≤ 14 ∧ 14 + 8 ≤ 23) ∧
+    (2 + 5 ≤ 7 ∧ 7 + 5 ≤ 15 ∧ 5 + 5 ≤ 10 ∧ 10 + 5 ≤ 17 ∧ 13 + 3 ≤ 16 ∧ 16 + 3 ≤ 19) ∧
+      ∀ (a1 b1 c1 a2 b2 c2 : Nat),
+        a1 = 10 ∨ a1 = 13 ∨ a1 = 15 →
+          b1 = 10 ∨ b1 = 13 ∨ b1 = 15 →
+            c1 = 10 ∨ c1 = 13 ∨ c1 = 15 →
+              a1 ≠ b1 →
+                a1 ≠ c1 →
+                  b1 ≠ c1 →
+                    a2 = 16 ∨ a2 = 17 ∨ a2 = 19 →
+                      b2 = 16 ∨ b2 = 17 ∨ b2 = 19 →
+                        c2 = 16 ∨ c2 = 17 ∨ c2 = 19 →
+                          a2 ≠ b2 → a2 ≠ c2 → b2 ≠ c2 → ¬(a1 + 5 ≤ a2 ∧ b1 + 5 ≤ b2 ∧ c1 + 3 ≤ c2)
+non_vacuity_witness_thm3 : ∃ n x0 x1 x2 x3 x4 x5 fu fv,
+  (x0 < x1 ∧ x1 < n) ∧
+    (n ≤ x2 ∧ x2 < x3 ∧ x3 < 2 * n) ∧
+      (2 * n ≤ x4 ∧ x4 < x5 ∧ x5 < 3 * n) ∧
+        x2 ≤ x0 + n ∧
+          x5 ≤ x3 + n ∧
+            ValidNonDisc NonDiscPartition.P3 x0 x1 x2 x3 x4 x5 fu fv ∧
+              ValidDisconnectedM2 NonDiscPartition.P3 x0 x1 x2 x3 x4 x5 fu fv
+'PinwheelCovering.lemma_A_large_freq_disconnected' depends on axioms: [propext, Quot.sound]
+'PinwheelCovering.lemma_B_pigeonhole_free_count' depends on axioms: [propext, Quot.sound]
+'PinwheelCovering.lemma_B_slot_bound' depends on axioms: [propext, Quot.sound]
+'PinwheelCovering.lemma_track0_forward_dominance' depends on axioms: [propext, Quot.sound]
+'PinwheelCovering.lemma_track1_backward_dominance' depends on axioms: [propext, Quot.sound]
+'PinwheelCovering.theorem_peeling_step_all_k_m2' depends on axioms: [propext, Quot.sound]
+'PinwheelCovering.theorem_3_k3_m2_disconnection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PinwheelCovering.theorem_4_periodic_is_disconnected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PinwheelCovering.theorem_5_nc1_lemma_B_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PinwheelCovering.theorem_fixed_L_barrier_n8_m3_k3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PinwheelCovering.non_vacuity_witness_thm3' depends on axioms: [propext, Classical.choice, Quot.sound]

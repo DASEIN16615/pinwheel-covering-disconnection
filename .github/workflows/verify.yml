@@ -1,0 +1,87 @@
+name: Formal Verification & Reproducibility Audit
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify committed source checksums BEFORE running scripts
+        run: sha256sum -c SHA256SUMS
+
+      - name: Static forbidden-token scan
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re, sys
+          forbidden = ["sorry", "admit", "native_decide", "axiom", "unsafe", "partial", "rcases", "set_option", "implemented_by", "extern", "opaque"]
+          for fp in [pathlib.Path("formalization/PinwheelCovering.lean"), pathlib.Path("formalization/Audit.lean")]:
+              txt = re.sub(r"/-.*?-/", "", fp.read_text(encoding="utf-8"), flags=re.DOTALL)
+              txt = re.sub(r"--.*", "", txt)
+              for tok in forbidden:
+                  if re.search(r"\b" + re.escape(tok) + r"\b", txt):
+                      print(f"ERROR: Forbidden token {tok!r} in {fp}")
+                      sys.exit(1)
+          print("PASS: Static Lean hygiene scan clean.")
+          PY
+
+      - name: Install elan and pinned Lean 4 toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat formalization/lean-toolchain)"
+
+      - name: Build PinwheelCovering.lean (warnings-as-errors)
+        working-directory: formalization
+        run: lake build
+
+      - name: Run Audit.lean with strict named-theorem & standard-axiom allowlist
+        working-directory: formalization
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true Audit.lean | tee audit_ci.log
+          python3 - <<'PY'
+          import re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          expected = [
+              "PinwheelCovering.lemma_A_large_freq_disconnected",
+              "PinwheelCovering.lemma_B_pigeonhole_free_count",
+              "PinwheelCovering.lemma_B_slot_bound",
+              "PinwheelCovering.lemma_track0_forward_dominance",
+              "PinwheelCovering.lemma_track1_backward_dominance",
+              "PinwheelCovering.theorem_peeling_step_all_k_m2",
+              "PinwheelCovering.theorem_3_k3_m2_disconnection",
+              "PinwheelCovering.theorem_4_periodic_is_disconnected",
+              "PinwheelCovering.theorem_5_nc1_lemma_B_necessary",
+              "PinwheelCovering.theorem_fixed_L_barrier_n8_m3_k3",
+              "PinwheelCovering.non_vacuity_witness_thm3",
+          ]
+          text = open("audit_ci.log", encoding="utf-8").read()
+          for thm in expected:
+              m = re.search(rf"'{re.escape(thm)}'\s+(depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", text)
+              assert m, f"Missing axiom line for {thm}"
+              if m.group(2):
+                  used = {t.strip() for t in m.group(2).split(",") if t.strip()}
+                  bad = used - allowed
+                  assert not bad, f"Disallowed axioms {bad} for {thm}"
+          print(f"PASS: All {len(expected)} named theorems depend ONLY on standard Lean axioms.")
+          PY
+
+      - name: Set up Python & OR-Tools
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run full empirical suite & read-only certificate audit
+        run: |
+          pip install ortools
+          cd experiments
+          python3 verify.py --full-n7
+          python3 local_cert_audit.py --check
