@@ -238,7 +238,7 @@ def main():
         return
 
     rec_dir.mkdir(parents=True, exist_ok=True)
-    rec_path.write_text(expected_json, encoding="utf-8")
+    rec_path.write_text(expected_json, encoding="utf-8", newline="\n")
 
     excluded_dirs = {".lake", ".git", "__pycache__", ".venv"}
 
@@ -258,7 +258,7 @@ def main():
 
     tracked = sorted(p for p in ROOT.rglob("*") if is_tracked(p))
     lines = [f"{sha256_file(p)}  {p.relative_to(ROOT).as_posix()}" for p in tracked]
-    (ROOT / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (ROOT / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
     print("=== PORTABLE LOCAL CERTIFICATE AUDIT PASSED ===")
     print(f"Verified {len(tracked)} tracked files and updated SHA256SUMS.")
